@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galeria de Recursos da Oficina</title>
+    <!-- Tailwind CSS para estilização rápida e moderna -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons para os ícones -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Estilos adicionais para garantir que o Masonry não quebre os cards no meio */
+        .masonry-item {
+            break-inside: avoid;
+            margin-bottom: 1.5rem;
+        }
+        
+        /* Efeito suave de transição para o hover dos cards */
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Cabeçalho -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h1 class="text-3xl font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="library" class="text-indigo-600"></i>
+                        Recursos da Oficina
+                    </h1>
+                    <p class="text-slate-500 mt-1">Links, ferramentas e referências organizadas indicadas na 3ª Oficina NUPEPA - 2026</p>
+                </div>
+                
+                <!-- Área de Filtros -->
+                <div class="flex flex-wrap gap-2" id="filter-container">
+                    <!-- Os botões de filtro serão injetados via JS -->
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <!-- Galeria estilo Masonry -->
+        <div id="gallery-container" class="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-6">
+            <!-- Os cards serão injetados aqui via JS -->
+        </div>
+
+        <!-- Estado Vazio (quando nenhum item for encontrado) -->
+        <div id="empty-state" class="hidden text-center py-20">
+            <i data-lucide="search-x" class="mx-auto h-16 w-16 text-slate-300 mb-4"></i>
+            <h3 class="text-lg font-medium text-slate-900">Nenhuma ferramenta encontrada</h3>
+            <p class="text-slate-500">Tente selecionar outra categoria.</p>
+        </div>
+
+    </main>
+
+    <!-- Rodapé com Botão de Exportação -->
+    <footer class="bg-white border-t border-slate-200 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row items-center justify-between gap-4">
+            <p class="text-slate-500 text-sm">
+                Atualizado com os links da oficina.
+            </p>
+            <button onclick="exportarLista()" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-5 rounded-lg transition-colors shadow-sm">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                Exportar Lista Simples (.txt)
+            </button>
+        </div>
+    </footer>
+
+    <!-- Script Principal -->
+    <script>
+        // Inicializa os ícones
+        lucide.createIcons();
+
+        // ==========================================
+        // SEUS DADOS AQUI (LISTA DE FERRAMENTAS)
+        // ==========================================
+        // Quando você tiver a lista oficial, basta substituir os objetos abaixo.
+        // thumb: se não tiver imagem, deixe vazio ("") e o sistema criará uma imagem colorida com as iniciais.
+        const ferramentas = [
+            {
+                titulo: "Claude",
+                url: "https://claude.ai",
+                descricao: "IA de linguagem da Anthropic. Orientada para login inicial. Destaca-se por respostas naturais e ótima janela de contexto.",
+                categoria: "Escrita / LLM",
+                thumb: ""
+            },
+            {
+                titulo: "Meta AI",
+                url: "https://meta.ai",
+                descricao: "IA de linguagem. Orientada para login inicial.",
+                categoria: "Escrita / LLM",
+                thumb: ""
+            },
+            {
+                titulo: "ChatGPT",
+                url: "https://chatgpt.com",
+                descricao: "Assistente virtual da OpenAI. Ferramenta de interface (Camada D) utilizada em exemplos de pesquisa de materiais e fontes.",
+                categoria: "Escrita / LLM",
+                thumb: "https://images.unsplash.com/photo-1676299081847-824916de030a?w=500&auto=format&fit=crop&q=60"
+            },
+            {
+                titulo: "Gemini",
+                url: "https://gemini.google.com",
+                descricao: "IA de linguagem do Google. Citado como fonte de informações sobre diretrizes.",
+                categoria: "Escrita / LLM",
+                thumb: ""
+            },
+            {
+                titulo: "DeepL",
+                url: "https://deepl.com",
+                descricao: "Ferramenta de tradução de alta precisão. Orientada para login inicial.",
+                categoria: "Tradução",
+                thumb: ""
+            },
+            {
+                titulo: "Sudowrite",
+                url: "https://editor.sudowrite.com/app",
+                descricao: "Ferramenta para auxiliar na criação de roteiros e narrativas.",
+                categoria: "Roteiros e Narrativas",
+                thumb: ""
+            },
+            {
+                titulo: "RaptorWrite",
+                url: "https://raptorwrite.com",
+                descricao: "Ferramenta para auxiliar na criação de roteiros e narrativas.",
+                categoria: "Roteiros e Narrativas",
+                thumb: ""
+            },
+            {
+                titulo: "Plot Generator",
+                url: "https://www.plot-generator.org.uk",
+                descricao: "Geração de plots, personagens e ideias para histórias.",
+                categoria: "Roteiros e Narrativas",
+                thumb: ""
+            },
+            {
+                titulo: "Celtx",
+                url: "https://www.celtx.com/",
+                descricao: "Plataforma e software abrangente voltado para escrita de roteiros com formatação padrão e planejamento de pré-produção.",
+                categoria: "Roteiros e Narrativas",
+                thumb: ""
+            },
+            {
+                titulo: "Soundraw",
+                url: "https://soundraw.io",
+                descricao: "Ferramenta de criação de áudio e música com IA. Orientada para login inicial.",
+                categoria: "Criação Audiovisual (Áudio)",
+                thumb: ""
+            },
+            {
+                titulo: "Suno AI",
+                url: "https://suno.com",
+                descricao: "Cria músicas completas (com vocais e instrumentais) a partir de descrições textuais.",
+                categoria: "Criação Audiovisual (Áudio)",
+                thumb: ""
+            },
+            {
+                titulo: "Pictory",
+                url: "https://pictory.ai",
+                descricao: "Ferramenta de criação de vídeo a partir de texto. Orientada para login inicial.",
+                categoria: "Criação Audiovisual (Vídeo)",
+                thumb: ""
+            },
+            {
+                titulo: "Pika Labs",
+                url: "https://pikalabsai.net",
+                descricao: "Ferramenta de criação e animação de vídeos. Orientada para login inicial.",
+                categoria: "Criação Audiovisual (Vídeo)",
+                thumb: ""
+            },
+            {
+                titulo: "Sora (OpenAI)",
+                url: "https://openai.com/sora",
+                descricao: "Modelo inovador capaz de criar vídeos realistas e criativos a partir de instruções de texto.",
+                categoria: "Criação Audiovisual (Vídeo)",
+                thumb: "https://images.unsplash.com/photo-1708803565074-ce92bbcecf6c?w=500&auto=format&fit=crop&q=60"
+            },
+            {
+                titulo: "Midjourney",
+                url: "https://midjourney.com",
+                descricao: "A melhor ferramenta atual para geração de imagens altamente artísticas e realistas via prompts de texto.",
+                categoria: "Criação Visual e Audiovisual",
+                thumb: "https://images.unsplash.com/photo-1684490897455-827a51c726c9?w=500&auto=format&fit=crop&q=60"
+            },
+            {
+                titulo: "Runway ML",
+                url: "https://runwayml.com",
+                descricao: "Geração e manipulação avançada de vídeos com modelos de IA.",
+                categoria: "Criação Visual e Audiovisual",
+                thumb: ""
+            },
+            {
+                titulo: "Leonardo AI",
+                url: "https://leonardo.ai",
+                descricao: "Geração de imagens de alta fidelidade com excelente controle criativo.",
+                categoria: "Criação Visual e Audiovisual",
+                thumb: ""
+            },
+            {
+                titulo: "Kling 3.0",
+                url: "https://klingai.com",
+                descricao: "IA de criação visual/vídeo com alto nível de realismo.",
+                categoria: "Criação Visual e Audiovisual",
+                thumb: ""
+            },
+            {
+                titulo: "Whisper Transcribe",
+                url: "https://whispertranscribe.com",
+                descricao: "Ferramenta de transcrição de áudio baseada em IA. Orientada para login inicial.",
+                categoria: "Transcrição e Voz",
+                thumb: ""
+            },
+            {
+                titulo: "Whisper (OpenAI)",
+                url: "https://openai.com/index/whisper",
+                descricao: "Modelo de reconhecimento de fala open-source e incrivelmente preciso da OpenAI.",
+                categoria: "Transcrição e Voz",
+                thumb: ""
+            },
+            {
+                titulo: "Transcribetotext.ai",
+                url: "https://transcribetotext.ai",
+                descricao: "Ferramenta dedicada à conversão de áudio e fala para texto.",
+                categoria: "Transcrição e Voz",
+                thumb: ""
+            },
+            {
+                titulo: "ElevenLabs",
+                url: "https://elevenlabs.io",
+                descricao: "IA para geração de voz a partir de texto (Text to Speech) altamente realista.",
+                categoria: "Transcrição e Voz",
+                thumb: "https://images.unsplash.com/photo-1589254065878-42c9da997008?w=500&auto=format&fit=crop&q=60"
+            },
+            {
+                titulo: "TTSMaker",
+                url: "https://ttsmaker.com/br",
+                descricao: "Ferramenta gratuita para criação de áudio a partir de texto (Text to Speech).",
+                categoria: "Transcrição e Voz",
+                thumb: ""
+            },
+            {
+                titulo: "CapCut",
+                url: "https://capcut.com",
+                descricao: "Ferramenta de edição de vídeo ágil com inúmeros recursos de IA integrados.",
+                categoria: "Edição Multimídia",
+                thumb: ""
+            },
+            {
+                titulo: "Canva",
+                url: "https://canva.com",
+                descricao: "Plataforma de design e edição gráfica com ferramentas nativas de inteligência artificial.",
+                categoria: "Edição Multimídia",
+                thumb: ""
+            },
+            {
+                titulo: "DaVinci Resolve",
+                url: "https://blackmagicdesign.com/products/davinciresolve",
+                descricao: "Software de edição de vídeo, cor e efeitos profissionais.",
+                categoria: "Edição Multimídia",
+                thumb: ""
+            },
+            {
+                titulo: "Perplexity",
+                url: "https://perplexity.ai",
+                descricao: "Um motor de busca movido a IA que pesquisa na internet em tempo real e fornece respostas com citações.",
+                categoria: "Pesquisa e Verificação",
+                thumb: ""
+            },
+            {
+                titulo: "Consensus",
+                url: "https://consensus.app",
+                descricao: "Motor de busca de IA focado em pesquisa acadêmica e artigos científicos.",
+                categoria: "Pesquisa e Verificação",
+                thumb: ""
+            },
+            {
+                titulo: "ResearchRabbit",
+                url: "https://researchrabbit.ai",
+                descricao: "Ferramenta visual de pesquisa acadêmica para mapear citações e literatura.",
+                categoria: "Pesquisa e Verificação",
+                thumb: ""
+            },
+            {
+                titulo: "Scite",
+                url: "https://scite.ai",
+                descricao: "Ferramenta de pesquisa e verificação de citações (Smart Citations).",
+                categoria: "Pesquisa e Verificação",
+                thumb: ""
+            },
+            {
+                titulo: "LitMaps",
+                url: "https://litmaps.com",
+                descricao: "Ferramenta de mapeamento visual de literatura científica.",
+                categoria: "Pesquisa e Verificação",
+                thumb: ""
+            },
+            {
+                titulo: "n8n",
+                url: "https://n8n.io",
+                descricao: "Ferramenta flexível de automação de fluxos de trabalho e integrações de dados.",
+                categoria: "Automação e Dados",
+                thumb: ""
+            },
+            {
+                titulo: "Make",
+                url: "https://make.com",
+                descricao: "Plataforma visual de automação de fluxos de trabalho conectando milhares de aplicativos.",
+                categoria: "Automação e Dados",
+                thumb: ""
+            },
+            {
+                titulo: "Cursor",
+                url: "https://cursor.com",
+                descricao: "Um editor de código feito do zero com a IA integrada profundamente na experiência de desenvolvimento.",
+                categoria: "Agentes e Programação",
+                thumb: ""
+            },
+            {
+                titulo: "GitHub Copilot",
+                url: "https://github.com/features/copilot",
+                descricao: "O parceiro de programação com IA que sugere código em tempo real.",
+                categoria: "Agentes e Programação",
+                thumb: "https://images.unsplash.com/photo-1618401471353-b98afee0b2eb?w=500&auto=format&fit=crop&q=60"
+            },
+            {
+                titulo: "LangChain",
+                url: "https://langchain.com",
+                descricao: "Framework para desenvolvimento de aplicações alimentadas por LLMs.",
+                categoria: "Agentes e Programação",
+                thumb: ""
+            },
+            {
+                titulo: "LlamaIndex",
+                url: "https://llamaindex.ai",
+                descricao: "Framework de dados para conectar LLMs aos dados externos (RAG).",
+                categoria: "Agentes e Programação",
+                thumb: ""
+            },
+            {
+                titulo: "Guia de Prompts",
+                url: "https://promptingguide.ai/pt/introduction/tips",
+                descricao: "Guia com dicas e técnicas para construção de prompts eficientes.",
+                categoria: "Referência Técnica",
+                thumb: ""
+            },
+            {
+                titulo: "Plugin para Docs (Roteiro)",
+                url: "https://brandoncathcart.com/fountainize",
+                descricao: "Plugin Fountainize para formatar roteiros no Google Docs.",
+                categoria: "Referência Técnica",
+                thumb: ""
+            },
+            {
+                titulo: "Temperatura em LLMs",
+                url: "https://news.felipecferreira.com.br/temperatura-em-llms/",
+                descricao: "Artigo sobre o conceito de Temperatura e como afeta a criatividade das LLMs.",
+                categoria: "Referência Técnica",
+                thumb: ""
+            },
+            {
+                titulo: "Guia de Seeds",
+                url: "https://codewatchers.com/pt/blog/como-usar-sementes-no-meio-da-jornada",
+                descricao: "Guia sobre como usar seeds (parâmetro de consistência) no Midjourney.",
+                categoria: "Referência Técnica",
+                thumb: ""
+            },
+            {
+                titulo: "Understanding AI",
+                url: "https://understandingai.org/p/large-language-models-explained-with",
+                descricao: "Artigo explicativo aprofundado sobre o funcionamento de modelos de linguagem.",
+                categoria: "Referência Técnica",
+                thumb: ""
+            },
+            {
+                titulo: "Pasta do Exercício",
+                url: "https://drive.google.com/",
+                descricao: "Pasta no Google Drive com materiais de exercício da oficina.",
+                categoria: "Comunicação / Referência",
+                thumb: ""
+            },
+            {
+                titulo: "Grupo de WhatsApp",
+                url: "https://tinyurl.com/ZAP-3IA",
+                descricao: "Canal de comunicação para os participantes do curso.",
+                categoria: "Comunicação",
+                thumb: ""
+            }
+        ];
+
+        let categoriaAtual = 'Todas';
+
+        // Cores de gradiente para os cards que não têm imagem
+        const gradientes = [
+            'from-blue-500 to-indigo-500',
+            'from-emerald-500 to-teal-500',
+            'from-orange-500 to-red-500',
+            'from-purple-500 to-pink-500',
+            'from-cyan-500 to-blue-500'
+        ];
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', () => {
+            renderizarFiltros();
+            renderizarGaleria();
+        });
+
+        // Função para obter as iniciais se não houver imagem
+        function obterIniciais(titulo) {
+            return titulo.substring(0, 2).toUpperCase();
+        }
+
+        // Renderiza os botões de filtro
+        function renderizarFiltros() {
+            const container = document.getElementById('filter-container');
+            
+            // Extrai categorias únicas da lista
+            const categorias = ['Todas', ...new Set(ferramentas.map(item => item.categoria))].sort();
+
+            container.innerHTML = '';
+            
+            categorias.forEach(cat => {
+                const btn = document.createElement('button');
+                const isAtivo = cat === categoriaAtual;
+                
+                btn.innerText = cat;
+                btn.className = `px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                    isAtivo 
+                    ? 'bg-indigo-600 text-white shadow-sm' 
+                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                }`;
+                
+                btn.onclick = () => {
+                    categoriaAtual = cat;
+                    renderizarFiltros(); // Atualiza estilo dos botões
+                    renderizarGaleria(); // Filtra os itens
+                };
+                
+                container.appendChild(btn);
+            });
+        }
+
+        // Renderiza os cards na galeria Masonry
+        function renderizarGaleria() {
+            const container = document.getElementById('gallery-container');
+            const emptyState = document.getElementById('empty-state');
+            container.innerHTML = '';
+
+            // Filtra as ferramentas
+            const filtradas = categoriaAtual === 'Todas' 
+                ? ferramentas 
+                : ferramentas.filter(item => item.categoria === categoriaAtual);
+
+            if (filtradas.length === 0) {
+                container.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                container.classList.remove('hidden');
+                emptyState.classList.add('hidden');
+            }
+
+            filtradas.forEach((item, index) => {
+                // Monta o elemento da thumbnail ou um placeholder com gradiente
+                let thumbHTML = '';
+                if (item.thumb && item.thumb.trim() !== '') {
+                    thumbHTML = `<img src="${item.thumb}" alt="${item.titulo}" class="w-full h-40 object-cover rounded-t-xl" onerror="this.style.display='none'">`;
+                } else {
+                    const corGradiente = gradientes[index % gradientes.length];
+                    thumbHTML = `
+                        <div class="w-full h-40 rounded-t-xl bg-gradient-to-br ${corGradiente} flex items-center justify-center">
+                            <span class="text-4xl font-bold text-white opacity-80 tracking-widest">${obterIniciais(item.titulo)}</span>
+                        </div>
+                    `;
+                }
+
+                const cardHTML = `
+                    <article class="masonry-item bg-white border border-slate-200 rounded-xl shadow-sm card-hover flex flex-col h-auto">
+                        <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="block overflow-hidden rounded-t-xl shrink-0">
+                            ${thumbHTML}
+                        </a>
+                        <div class="p-5 flex flex-col flex-grow">
+                            <div class="flex items-start justify-between gap-2 mb-2">
+                                <h3 class="font-semibold text-lg text-slate-900 leading-tight">
+                                    <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-600 transition-colors">
+                                        ${item.titulo}
+                                    </a>
+                                </h3>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 shrink-0">
+                                    ${item.categoria}
+                                </span>
+                            </div>
+                            <p class="text-sm text-slate-600 mb-4 flex-grow line-clamp-4">
+                                ${item.descricao}
+                            </p>
+                            <div class="mt-auto pt-4 border-t border-slate-100">
+                                <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-800 gap-1 transition-colors">
+                                    Acessar link <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                `;
+                container.innerHTML += cardHTML;
+            });
+
+            // Re-renderiza ícones do lucide nos novos cards criados
+            lucide.createIcons();
+        }
+
+        // Função para exportar a lista para arquivo de texto
+        function exportarLista() {
+            let conteudo = "RECURSOS DA OFICINA - LISTA DE LINKS\n";
+            conteudo += "=========================================\n\n";
+
+            // Agrupar por categorias para ficar mais bonito no TXT
+            const categorias = ['Todas', ...new Set(ferramentas.map(item => item.categoria))].sort();
+            
+            categorias.forEach(cat => {
+                if(cat === 'Todas') return;
+                
+                const itensDaCategoria = ferramentas.filter(item => item.categoria === cat);
+                if(itensDaCategoria.length > 0) {
+                    conteudo += `\n[ ${cat.toUpperCase()} ]\n`;
+                    conteudo += `-----------------------------------------\n`;
+                    
+                    itensDaCategoria.forEach(item => {
+                        conteudo += `${item.titulo}\n`;
+                        conteudo += `Link: ${item.url}\n`;
+                        conteudo += `Sobre: ${item.descricao}\n\n`;
+                    });
+                }
+            });
+
+            // Cria o arquivo virtual e dispara o download
+            const blob = new Blob([conteudo], { type: "text/plain;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "links_da_oficina.txt";
+            
+            // Simula o clique para baixar
+            document.body.appendChild(a);
+            a.click();
+            
+            // Limpeza
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 0);
+        }
+    </script>
+</body>
+</html>
